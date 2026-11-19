@@ -1,0 +1,49 @@
+name: ci
+on:
+  push: {branches: [main]}
+  pull_request:
+permissions: {contents: read}
+jobs:
+  tooling:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: python -m pip install pytest
+      - run: python -m pytest -q
+  e2e:
+    needs: tooling
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix: {shard: [1, 2]}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - uses: actions/setup-node@v4
+        with: {node-version: "22", cache: npm, cache-dependency-path: e2e/package-lock.json}
+      - run: cd e2e && npm ci && npx playwright install --with-deps chromium
+      - name: Pick this shard's files by duration
+        id: files
+        run: |
+          cd e2e
+          files=$(python3 -m testinfra shard --timings ../timings.json --shards 2 --index ${{ matrix.shard }} $(ls tests | tr '\n' ' ') | tr '\n' ' ')
+          echo "files=$files" >> "$GITHUB_OUTPUT"
+        env: {PYTHONPATH: ..}
+      - run: cd e2e && CI=1 npx playwright test ${{ steps.files.outputs.files }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "results-${{ matrix.shard }}", path: "e2e/results/*"}
+  report:
+    needs: e2e
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {pattern: "results-*", path: results}
+      - run: python3 -m testinfra report --timings timings.json --junit "results/*/junit.xml" --shards 2 $(ls e2e/tests)
+      - uses: actions/upload-artifact@v4
+        with: {name: report, path: report.html}
