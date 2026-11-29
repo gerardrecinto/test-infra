@@ -39,6 +39,6 @@ If the browser tests fail with "Executable doesn't exist", run `npx playwright i
 - Sharding is by file. One very large file would limit the balance; split it, or shard by test.
 - Flaky detection needs several runs on the same commit, such as CI retries or reruns. With one run per commit it finds nothing.
 - Chromium only. No mobile or performance tests.
-- The demo suite is eight tests. The numbers in the tests show the method works, not a speedup on a real suite.
+- The demo suite is eight tests.
 
 MIT license.
