@@ -1,5 +1,7 @@
 # test-infra-lab
 
+**Live site:** [https://gerardrecinto.github.io/test-infra/](https://gerardrecinto.github.io/test-infra/)
+
 Tools for keeping a test suite fast and trusted: a Playwright and Pytest setup, a sharder that splits spec files by how long they took last time, flaky test detection from JUnit history, and an HTML report, all run in GitHub Actions.
 
 It is for engineers who run CI for other engineers. The demo app is a small todo page and the suites are small; it shows the method, not results at company scale.
